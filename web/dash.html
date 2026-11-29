@@ -739,7 +739,7 @@ document.addEventListener('click', async (e) => {
       try { await feedAct(act); } catch (err) { toast(err.message); }
       return;
     }
-    if (act === 'nocam') { toast('カメラは家のWi-Fiにつないだときだけ見られます'); return; }
+    if (act === 'nocam') { await tryCamera(); return; }
     if (act === 'close') closeSheet(); else if (act === 'menu') openMenu(); else if (act === 'diaper') openDiaper(); else if (act === 'weight') openWeight();
     return; }
   const st = e.target.closest('[data-step]');
@@ -791,7 +791,17 @@ async function checkCamera() {
     camLink = r.ok ? '/cam' : null;   // 映像は /cam が家のアドレスから直接読み込む（アプリの中のまま）
   } catch (e) { camLink = null; }
 }
-$('mon').addEventListener('click', (e) => { if (!camLink) { e.preventDefault(); toast('カメラは家のWi-Fiにつないだときだけ見られます'); } });
+// カメラを開こうとしたとき、まだ「外出先」扱いなら、その場で調べ直す（アプリを開いた直後の取りこぼし対策）
+async function tryCamera(e) {
+  if (camLink) return;
+  if (e) e.preventDefault();
+  try {
+    const c = await (await fetch('/api/camera', { cache: 'no-store' })).json();
+    if (c.here) { camLink = '/cam'; location.href = '/cam'; return; }
+  } catch (err) {}
+  toast('カメラは家のWi-Fiにつないだときだけ見られます');
+}
+$('mon').addEventListener('click', tryCamera);
 async function post(path, body) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source: SOURCE, ...body }) });
   const j = await r.json();

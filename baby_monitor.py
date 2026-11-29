@@ -546,30 +546,44 @@ def is_home_network(ip):
 _TS_CACHE = {"t": 0.0, "peers": {}}
 
 
+def _ts_host(addr):
+    """'192.168.10.5:41641' や '[2001:db8::1]:41641' から IP を取り出す"""
+    host = addr.rsplit(":", 1)[0].strip("[]") if addr else ""
+    try:
+        return ipaddress.ip_address(host)
+    except ValueError:
+        return None
+
+
 def tailscale_peers_at_home(status_json, lan):
-    """`tailscale status --json` の結果から、家のLANで直接つながっている端末の Tailscale IP の集合を返す。
-    （家のWi-Fiにいるスマホは、Tailscale の通り道が 192.168.x.x の直接接続になる。外出先では携帯回線や中継になる）"""
+    """`tailscale status --json` の結果から、家のWi-Fiにいる端末の Tailscale IP の集合を返す。次のどれかなら家にいると判断：
+    ・いまの通り道（CurAddr）が家のLAN（ラズパイと同じ /24）の直接接続
+    ・その端末が名乗っているアドレス（Addrs）に家のLANのアドレスがある（通り道がまだできていなくても分かる）
+    ・いまの通り道の相手が、ラズパイと同じ家の回線の出口（グローバルIP）"""
     home = set()
     try:
         lan_net = ipaddress.ip_network(lan + "/24", strict=False) if lan else None
     except ValueError:
         lan_net = None
+    self_public = set()
+    for addr in ((status_json.get("Self") or {}).get("Addrs") or []):
+        a = _ts_host(addr)
+        if a is not None and a.is_global:
+            self_public.add(a)
     for peer in (status_json.get("Peer") or {}).values():
-        addr = peer.get("CurAddr") or ""
-        host = addr.rsplit(":", 1)[0].strip("[]") if addr else ""
-        try:
-            a = ipaddress.ip_address(host)
-        except ValueError:
-            continue
-        if lan_net is not None and a.version == 4 and a in lan_net:
+        cands = [_ts_host(peer.get("CurAddr") or "")] + [_ts_host(x) for x in (peer.get("Addrs") or [])]
+        cur = cands[0]
+        at_home = any(a is not None and lan_net is not None and a.version == 4 and a in lan_net for a in cands)
+        at_home = at_home or (cur is not None and cur in self_public)
+        if at_home:
             home.update(peer.get("TailscaleIPs") or [])
     return home
 
 
-def at_home_via_tailscale(ip):
-    """Tailscale 経由のアクセスでも、その端末が家のWi-Fiにいれば True（10秒キャッシュ）"""
+def at_home_via_tailscale(ip, fresh=False):
+    """Tailscale 経由のアクセスでも、その端末が家のWi-Fiにいれば True（5秒キャッシュ。fresh なら調べ直す）"""
     now = time.monotonic()
-    if now - _TS_CACHE["t"] > 10:
+    if fresh or now - _TS_CACHE["t"] > 5:
         _TS_CACHE["t"] = now
         try:
             import subprocess
@@ -643,6 +657,9 @@ class Handler(server.BaseHTTPRequestHandler):
             self.end_headers()
         elif path in ("/stream.mjpg", "/snapshot.jpg") and not self._camera_ok():
             self._send(403, "text/plain; charset=utf-8", "カメラは家のWi-Fiにつないだときだけ見られます".encode())
+        elif path == "/api/camera":
+            _TS_CACHE["t"] = 0.0                       # カメラのボタンを押したとき：家にいるか調べ直す
+            self._json(200, self._camera_info())
         elif path == "/api/lan":
             # ダッシュボードが「いま家のWi-Fiにいるか」を確かめるための窓口（家の中からだけ答える）
             if self._at_home():

@@ -163,7 +163,10 @@ function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = '
 
 /* ---------- 映像：家のWi-Fiにいるときだけ ---------- */
 async function findCamera() {
-  const c = S.camera || {};
+  let c = S.camera || {};
+  if (!c.here && camBase === undefined) {        // 開いた直後：家にいるか、その場で調べ直す
+    try { c = await (await fetch('/api/camera', { cache: 'no-store' })).json(); } catch (e) {}
+  }
   if (c.here) return '';
   if (!c.lan_url) return null;
   const k = c.lan_url + '|' + Math.floor(Date.now() / 30000);

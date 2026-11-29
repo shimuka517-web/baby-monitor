@@ -215,15 +215,18 @@ class TestHomeNetwork(unittest.TestCase):
 
 
 class TestTailscaleAtHome(unittest.TestCase):
-    def test_direct_lan_peer_is_home(self):
+    def test_home_detection(self):
         import baby_monitor as bm
-        st = {"Peer": {
-            "a": {"TailscaleIPs": ["100.101.1.1", "fd7a:115c:a1e0::1"], "CurAddr": "192.168.10.55:41641"},   # 家のWi-Fi
-            "b": {"TailscaleIPs": ["100.101.1.2"], "CurAddr": "203.0.113.9:41641"},                            # 携帯回線
-            "c": {"TailscaleIPs": ["100.101.1.3"], "CurAddr": ""},                                              # 中継
-            "d": {"TailscaleIPs": ["100.101.1.4"], "CurAddr": "[2001:db8::1]:41641"}}}
-        self.assertEqual(bm.tailscale_peers_at_home(st, "192.168.10.138"), {"100.101.1.1", "fd7a:115c:a1e0::1"})
-        self.assertEqual(bm.tailscale_peers_at_home(st, ""), set())
+        st = {"Self": {"Addrs": ["133.200.10.5:41641", "192.168.10.138:41641"]},
+              "Peer": {
+            "a": {"TailscaleIPs": ["100.101.1.1", "fd7a:115c:a1e0::1"], "CurAddr": "192.168.10.55:41641"},     # 家のWi-Fi（直接）
+            "b": {"TailscaleIPs": ["100.101.1.2"], "CurAddr": "126.10.20.30:41641", "Addrs": ["126.10.20.30:41641"]},  # 携帯回線
+            "c": {"TailscaleIPs": ["100.101.1.3"], "CurAddr": "", "Addrs": ["192.168.10.60:41641", "133.200.10.5:1234"]},  # 通り道なし、家のLANを名乗る
+            "d": {"TailscaleIPs": ["100.101.1.4"], "CurAddr": "133.200.10.5:5555"},                              # 家の回線の出口を回っている
+            "e": {"TailscaleIPs": ["100.101.1.5"], "CurAddr": "", "Addrs": ["10.0.0.7:41641"]}}}                # 別のLAN（外出先のWi-Fi）
+        self.assertEqual(bm.tailscale_peers_at_home(st, "192.168.10.138"),
+                         {"100.101.1.1", "fd7a:115c:a1e0::1", "100.101.1.3", "100.101.1.4"})
+        self.assertEqual(bm.tailscale_peers_at_home({"Peer": st["Peer"]}, ""), set())
 
 
 class TestWeather(unittest.TestCase):
