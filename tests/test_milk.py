@@ -189,6 +189,16 @@ class TestMilk(unittest.TestCase):
         self.at(11, 0)
         self.assertEqual([(r["time"], r["status"]) for r in self.m.since(24)], [("08:00", "done"), ("10:00", "open")])
 
+    def test_daily(self):
+        self.at(23, 0, d=16); self.m.add(milk=100, breast=10)
+        self.at(8, 0); self.m.add(milk=80, breast=20)
+        self.at(12, 0); self.m.add(milk=60)
+        self.at(13, 0); self.m.start()                       # 授乳中は数えない
+        d = self.m.daily(3)
+        self.assertEqual([x["date"] for x in d], ["2026-11-16", "2026-11-17", "2026-11-18"])
+        self.assertEqual([(x["total"], x["count"]) for x in d], [(110, 1), (0, 0), (160, 2)])
+        self.assertEqual((d[2]["milk"], d[2]["breast"]), (140, 20))
+
     def test_ago_text(self):
         self.assertEqual(milk.ago_text(0), "たった今")
         self.assertEqual(milk.ago_text(45), "45分前")

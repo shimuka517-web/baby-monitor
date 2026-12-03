@@ -115,6 +115,14 @@
   .msg { padding: 7px 11px; border-radius: 12px; font-size: 13px; font-weight: 700; margin: 4px 0; }
   .msg.ok { background: var(--ok-bg); color: var(--ok); } .msg.warn { background: var(--warn-bg); color: var(--warn); }
   .msg.note { background: var(--sum-bg); color: var(--sum-ink); line-height: 1.5; }
+  .seg { margin-left: auto; display: inline-flex; background: var(--bg); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: none; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 900; color: var(--sub); }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+  .mdsum { display: flex; gap: 8px; margin: 2px 0 6px; flex-wrap: wrap; }
+  .mdsum div { flex: 1 1 0; min-width: 90px; background: var(--milk-bg); color: var(--milk-ink); border-radius: 14px; padding: 7px 10px; }
+  .mdsum div.avg { background: var(--bg); color: var(--ink); }
+  .mdsum span { display: block; font-size: 11px; font-weight: 700; opacity: .8; }
+  .mdsum b { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; } .mdsum small { font-size: 12px; font-weight: 700; }
   .days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .day { background: var(--sky-bg); color: var(--sky-ink); border-radius: 16px; padding: 8px 4px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1px; }
   .day .d { font-size: 12px; font-weight: 900; } .day svg { width: 38px; height: 38px; }
@@ -251,6 +259,7 @@
 
   <div class="details">
     <section class="card" id="roomCard"></section>
+    <section class="card" id="milkDayCard"></section>
     <section class="card" id="wtCard"></section>
     <section class="card" id="skyCard"></section>
     <section class="card" id="logCard"></section>
@@ -447,6 +456,50 @@ function renderRoom() {
     lineChart(pts.map((p) => ({ x: p.x, y: p.h })), { color: 'var(--hum)', band: [r.hum_min, r.hum_max], xmin, xmax: now, ticks, label: '湿度の推移', minSpan: 3 });
   $('roomCard').innerHTML = h;
 }
+/* ---------- ミルクの量（1日ごとの棒グラフ） ---------- */
+let mdDays = 7;
+function barChart(rows) {
+  const W = 340, H = 180, L = 34, R = 6, T = 18, B = 30, n = rows.length;
+  const maxV = Math.max(100, ...rows.map((r) => r.total));
+  const top = Math.ceil(maxV * 1.12 / 100) * 100;
+  const sy = (v) => T + (H - T - B) * (1 - v / top), slot = (W - L - R) / n, bw = Math.min(26, slot * 0.62);
+  let s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="1日ごとのミルクの量">';
+  const step = top <= 400 ? 100 : top <= 1000 ? 200 : 500;
+  for (let v = 0; v <= top; v += step) {
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(v) + '" y2="' + sy(v) + '" stroke="var(--line)" stroke-dasharray="3 4"/>' +
+      '<text x="' + (L - 4) + '" y="' + (sy(v) + 4) + '" text-anchor="end">' + v + '</text>';
+  }
+  const past = rows.slice(0, -1).filter((r) => r.count > 0);
+  const avg = past.length ? Math.round(past.reduce((a, r) => a + r.total, 0) / past.length) : null;
+  const wd = '日月火水木金土';
+  rows.forEach((r, i) => {
+    const cx = L + slot * (i + 0.5), x = cx - bw / 2, isToday = i === n - 1;
+    const yM = sy(r.milk), yB = sy(r.milk + r.breast);
+    // 1本の棒（角丸）を母乳の色で描き、下の部分をミルクの色で塗る（積み上げ）
+    if (r.total > 0) {
+      s += '<rect x="' + x + '" y="' + yB + '" width="' + bw + '" height="' + (sy(0) - yB) + '" rx="6" fill="' + (r.breast > 0 ? 'var(--wt)' : 'var(--milk)') + '"/>';
+      if (r.breast > 0 && r.milk > 0) s += '<rect x="' + x + '" y="' + yM + '" width="' + bw + '" height="' + (sy(0) - yM) + '" fill="var(--milk)"/>';
+    }
+    if (r.total > 0) s += '<text x="' + cx + '" y="' + (yB - 4) + '" text-anchor="middle" style="fill:var(--ink);font-weight:900' + (n > 7 ? ';font-size:9px' : '') + '">' + r.total + '</text>';
+    const d = new Date(r.date + 'T00:00:00');
+    s += '<text x="' + cx + '" y="' + (H - 15) + '" text-anchor="middle"' + (isToday ? ' style="fill:var(--milk-ink);font-weight:900"' : '') + '>' + (isToday ? '今日' : d.getDate()) + '</text>';
+    if (n <= 7 || i % 2 === n % 2) s += '<text x="' + cx + '" y="' + (H - 3) + '" text-anchor="middle" style="font-size:9.5px">' + (isToday ? '' : wd[d.getDay()]) + '</text>';
+  });
+  if (avg != null) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(avg) + '" y2="' + sy(avg) + '" stroke="var(--sum-ink)" stroke-width="1.5" stroke-dasharray="6 4"/>' ;   // 平均の値は上の箱に出すので、線だけ
+  return { svg: s + '</svg>', avg };
+}
+function renderMilkDays() {
+  const all = D.milk_daily || [];
+  const rows = all.slice(-mdDays), today = rows[rows.length - 1];
+  let h = '<div class="ch"><span style="width:22px;height:22px;color:var(--milk)">' + IC.milk + '</span>ミルクの量（1日ごと）' +
+    '<span class="seg"><button data-md="7" class="' + (mdDays === 7 ? 'on' : '') + '">7日</button><button data-md="14" class="' + (mdDays === 14 ? 'on' : '') + '">14日</button></span></div>';
+  if (!all.some((r) => r.count > 0)) { $('milkDayCard').innerHTML = h + '<div class="empty">記録がたまると、ここに1日ごとの量が出ます。</div>'; return; }
+  const bc = barChart(rows);
+  h += '<div class="mdsum"><div><span>今日（' + (today ? today.count : 0) + '回）</span><b>' + (today ? today.total : 0) + '</b><small>ml</small></div>' +
+    '<div class="avg"><span>' + mdDays + '日の平均（今日をのぞく）</span><b>' + (bc.avg ?? '-') + '</b><small>ml/日</small></div></div>';
+  h += bc.svg + '<div class="legend" style="margin-top:4px"><span><i style="background:var(--milk)"></i>ミルク</span><span><i style="background:var(--wt)"></i>母乳</span><span><i style="background:var(--sum-ink);border-radius:2px;height:3px;width:14px"></i>平均</span></div>';
+  $('milkDayCard').innerHTML = h;
+}
 function renderWeight() {
   const ws = D.weights;
   let h = '<div class="ch"><span style="width:22px;height:22px;color:var(--wt)">' + IC.wt + '</span>たいじゅうの推移<span class="r">' + (ws.length ? ws.length + '件' : '') + '</span></div>';
@@ -520,7 +573,7 @@ function renderHeader() {
 }
 function renderAll() {
   if (!D) return;
-  renderHeader(); renderTiles(); renderTimeline(); renderRoom(); renderWeight(); renderSky(); renderLog(); renderSettings();
+  renderHeader(); renderTiles(); renderTimeline(); renderRoom(); renderMilkDays(); renderWeight(); renderSky(); renderLog(); renderSettings();
   $('foot').textContent = (D.pending ? '共有シートへ未送信 ' + D.pending + '件（自動で再送）・' : '') + '30秒ごとに更新';
   if ($('sheet').classList.contains('show') && sheetView === 'menu') openMenu();
 }
@@ -748,6 +801,8 @@ document.addEventListener('click', async (e) => {
     feed[k] = Math.max(0, Math.min(c.max_ml, feed[k] + Number(st.dataset.d) * step)); feed.edited = true; renderFeed();
     return;
   }
+  const md = e.target.closest('[data-md]');
+  if (md) { mdDays = Number(md.dataset.md); renderMilkDays(); return; }
   const ag = e.target.closest('[data-ago]');
   if (ag) { diaperAgo = Number(ag.dataset.ago); openDiaper(); return; }
   const b = e.target.closest('[data-diaper]');

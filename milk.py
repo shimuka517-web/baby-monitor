@@ -215,6 +215,25 @@ class MilkLog:
             out["open"] = o
         return out
 
+    def daily(self, days=14):
+        """直近 days 日の1日ごとの合計（今日を含む。記録がない日は0）。古い日から順"""
+        today = self.clock().date()
+        start = today - timedelta(days=days - 1)
+        with self.lock, self._db() as c:
+            rows = [dict(r) for r in c.execute(
+                "SELECT ts, milk_ml, breast_ml, amount FROM feeds WHERE deleted=0 AND status='done' AND ts >= ?",
+                (datetime.combine(start, datetime.min.time()).isoformat(),))]
+        out = {start + timedelta(days=i): {"milk": 0, "breast": 0, "total": 0, "count": 0} for i in range(days)}
+        for r in rows:
+            d = datetime.fromisoformat(r["ts"]).date()
+            if d in out:
+                o = out[d]
+                o["milk"] += r["milk_ml"] or 0
+                o["breast"] += r["breast_ml"] or 0
+                o["total"] += r["amount"] or 0
+                o["count"] += 1
+        return [{"date": d.isoformat(), **v} for d, v in sorted(out.items())]
+
     def since(self, hours=24):
         """直近 hours 時間の授乳（授乳中も含む）。ダッシュボードのタイムライン用"""
         since = (self.clock() - timedelta(hours=hours)).isoformat()

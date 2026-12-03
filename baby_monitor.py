@@ -879,6 +879,7 @@ class Handler(server.BaseHTTPRequestHandler):
             "baby": {"name": b["name"], "birth_date": b["birth_date"], "days": days, "milestone": ms},
             "milk": MILK.summary() if MILK else None,
             "milk_config": cfg.s["milk"],
+            "milk_daily": MILK.daily(14) if MILK else [],
             "diaper": LOGBOOK.diaper_summary() if LOGBOOK else None,
             "weights": LOGBOOK.weights() if LOGBOOK else [],
             "env": env,
