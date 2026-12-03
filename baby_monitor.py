@@ -543,7 +543,7 @@ def is_home_network(ip):
     return a.is_loopback or a.is_private or a.is_link_local
 
 
-_TS_CACHE = {"t": 0.0, "peers": {}}
+_TS_CACHE = {"t": 0.0, "peers": set(), "error": "", "n_peers": 0}
 
 
 def _ts_host(addr):
@@ -588,9 +588,13 @@ def at_home_via_tailscale(ip, fresh=False):
         try:
             import subprocess
             out = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=3)
-            _TS_CACHE["peers"] = tailscale_peers_at_home(json.loads(out.stdout or "{}"), LAN_IP) if out.returncode == 0 else set()
-        except Exception:
-            _TS_CACHE["peers"] = set()
+            if out.returncode == 0:
+                st = json.loads(out.stdout or "{}")
+                _TS_CACHE.update(peers=tailscale_peers_at_home(st, LAN_IP), error="", n_peers=len(st.get("Peer") or {}))
+            else:
+                _TS_CACHE.update(peers=set(), error=(out.stderr or out.stdout or "").strip()[:200] or f"終了コード {out.returncode}")
+        except Exception as e:
+            _TS_CACHE.update(peers=set(), error=str(e)[:200])
     return ip in _TS_CACHE["peers"]
 
 
@@ -659,7 +663,21 @@ class Handler(server.BaseHTTPRequestHandler):
             self._send(403, "text/plain; charset=utf-8", "カメラは家のWi-Fiにつないだときだけ見られます".encode())
         elif path == "/api/camera":
             _TS_CACHE["t"] = 0.0                       # カメラのボタンを押したとき：家にいるか調べ直す
-            self._json(200, self._camera_info())
+            info = self._camera_info()
+            if "debug" in self.path:
+                # 「家にいる」の判断の中身（うまくいかないときの確認用。Tailscale の中からだけ見られる）
+                info["debug"] = {
+                    "remote": self.client_address[0],
+                    "x_forwarded_for": self.headers.get("X-Forwarded-For"),
+                    "tailscale_user": self.headers.get("Tailscale-User-Login"),
+                    "client_ip": self._client_ip(),
+                    "lan_ip": LAN_IP,
+                    "tailscale_ok": not _TS_CACHE["error"],
+                    "tailscale_error": _TS_CACHE["error"],
+                    "tailscale_peers": _TS_CACHE["n_peers"],
+                    "home_peers": sorted(_TS_CACHE["peers"]),
+                }
+            self._json(200, info)
         elif path == "/api/lan":
             # ダッシュボードが「いま家のWi-Fiにいるか」を確かめるための窓口（家の中からだけ答える）
             if self._at_home():
