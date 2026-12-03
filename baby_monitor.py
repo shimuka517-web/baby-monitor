@@ -559,22 +559,26 @@ def tailscale_peers_at_home(status_json, lan):
     """`tailscale status --json` の結果から、家のWi-Fiにいる端末の Tailscale IP の集合を返す。次のどれかなら家にいると判断：
     ・いまの通り道（CurAddr）が家のLAN（ラズパイと同じ /24）の直接接続
     ・その端末が名乗っているアドレス（Addrs）に家のLANのアドレスがある（通り道がまだできていなくても分かる）
-    ・いまの通り道の相手が、ラズパイと同じ家の回線の出口（グローバルIP）"""
+    ・いまの通り道の相手が、ラズパイと同じ家の回線の出口（グローバルIP）
+    ・いまの通り道が IPv6 で、ラズパイと同じネットワーク（先頭の /64 が同じ。家のLANは /64 ひとつ）"""
     home = set()
     try:
         lan_net = ipaddress.ip_network(lan + "/24", strict=False) if lan else None
     except ValueError:
         lan_net = None
-    self_public = set()
+    self_public, self_v6 = set(), set()
     for addr in ((status_json.get("Self") or {}).get("Addrs") or []):
         a = _ts_host(addr)
         if a is not None and a.is_global:
             self_public.add(a)
+            if a.version == 6:
+                self_v6.add(ipaddress.ip_network(f"{a}/64", strict=False))
     for peer in (status_json.get("Peer") or {}).values():
         cands = [_ts_host(peer.get("CurAddr") or "")] + [_ts_host(x) for x in (peer.get("Addrs") or [])]
         cur = cands[0]
         at_home = any(a is not None and lan_net is not None and a.version == 4 and a in lan_net for a in cands)
         at_home = at_home or (cur is not None and cur in self_public)
+        at_home = at_home or (cur is not None and cur.version == 6 and any(cur in n for n in self_v6))
         if at_home:
             home.update(peer.get("TailscaleIPs") or [])
     return home

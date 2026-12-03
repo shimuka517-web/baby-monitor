@@ -228,6 +228,18 @@ class TestTailscaleAtHome(unittest.TestCase):
                          {"100.101.1.1", "fd7a:115c:a1e0::1", "100.101.1.3", "100.101.1.4"})
         self.assertEqual(bm.tailscale_peers_at_home({"Peer": st["Peer"]}, ""), set())
 
+    def test_ipv6_same_home_network(self):
+        """実機の例：iPhone が IPv6 で直接つながっていて、Addrs は出ない"""
+        import baby_monitor as bm
+        st = {"Self": {"Addrs": ["192.168.0.2:43781", "59.134.200.248:44472",
+                                 "[240f:14a:67b:1:6f26:2a61:2e89:71f6]:41641", "192.168.10.138:41641"]},
+              "Peer": {
+                  "iphone": {"TailscaleIPs": ["100.122.32.22"], "CurAddr": "[240f:14a:67b:1:1833:6268:669:540]:41641",
+                             "Addrs": None, "Relay": "tok", "Active": True},
+                  "away": {"TailscaleIPs": ["100.122.32.23"], "CurAddr": "[2400:4050:aaaa:bbbb::5]:41641", "Addrs": None},
+                  "idle": {"TailscaleIPs": ["100.122.32.24"], "CurAddr": "", "Addrs": None}}}
+        self.assertEqual(bm.tailscale_peers_at_home(st, "192.168.10.138"), {"100.122.32.22"})
+
 
 class TestWeather(unittest.TestCase):
     def test_parse(self):
