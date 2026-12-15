@@ -856,19 +856,8 @@ class Handler(server.BaseHTTPRequestHandler):
 
     def _dash(self):
         """スマホ用ダッシュボード：記録・温湿度・天気・見守りの状態をまとめて返す"""
-        from datetime import date as _date
         with shared.lock:
             st = dict(shared.status)
-        from logbook import milestones
-        b = cfg.s["baby"]
-        days, ms = None, {"today": None, "next": None}
-        try:
-            if b["birth_date"]:
-                birth = _date.fromisoformat(b["birth_date"])
-                days = (_date.today() - birth).days
-                ms = milestones(birth, _date.today())
-        except ValueError:
-            pass
         env = LOGBOOK.env_summary() if LOGBOOK else {"latest": None, "series": [], "trend": None}
         e = cfg.s["env"]
         env["range"] = {k: e[k] for k in ("temp_min", "temp_max", "hum_min", "hum_max")}
@@ -876,7 +865,7 @@ class Handler(server.BaseHTTPRequestHandler):
         env["configured"] = ENV is not None
         env["error"] = ENV.last_error if ENV else ""
         return {
-            "baby": {"name": b["name"], "birth_date": b["birth_date"], "days": days, "milestone": ms},
+            "baby": baby_info(),
             "milk": MILK.summary() if MILK else None,
             "milk_config": cfg.s["milk"],
             "milk_daily": MILK.daily(14) if MILK else [],
@@ -901,7 +890,8 @@ class Handler(server.BaseHTTPRequestHandler):
         ms = MILK.summary() if MILK else {}
         return {
             "status": st,
-            "notify": {"discord": bool(d["webhook_url"]), "mail": bool(g["user"] and g["app_password"] and g["to"])},
+            "notify": {"discord": bool(d["webhook_url"]), "mail": bool(g["user"] and g["app_password"] and g["to"]),
+                       "push": sum(1 for x in PUSH.subs if x.get("kinds", {}).get("alert", True)) if PUSH and PUSH.available else 0},
             "settings": {"absent_sec": cfg.alert["absent_sec"], "head": cfg.head, **disp},
             "backlight": {"hardware": bool(BACKLIGHT and BACKLIGHT.available),
                           "writable": bool(BACKLIGHT and BACKLIGHT.writable),
@@ -911,6 +901,8 @@ class Handler(server.BaseHTTPRequestHandler):
             "milk_last": ms.get("last"),
             "milk_open": ms.get("open"),
             "milk_today": {k: ms.get("today_" + k, 0) for k in ("total", "milk", "breast", "count")},
+            "baby": baby_info(),
+            "room": room_info(),
         }
 
     def _json(self, code, obj):
@@ -920,6 +912,40 @@ class Handler(server.BaseHTTPRequestHandler):
         st = MILK.summary()
         st["config"] = cfg.s["milk"]
         return st
+
+
+def baby_info():
+    """生後の日数と記念日（タッチ画面・ダッシュボード共通）"""
+    from datetime import date as _date
+    from logbook import milestones
+    b = cfg.s["baby"]
+    days, ms = None, {"today": None, "next": None}
+    try:
+        if b["birth_date"]:
+            birth = _date.fromisoformat(b["birth_date"])
+            days = (_date.today() - birth).days
+            ms = milestones(birth, _date.today())
+    except ValueError:
+        pass
+    return {"name": b["name"], "birth_date": b["birth_date"], "days": days, "milestone": ms}
+
+
+_ROOM_CACHE = {"t": 0.0, "v": None}
+
+
+def room_info():
+    """タッチ画面用のお部屋の温湿度（いちばん新しい値と目安の範囲）。毎秒呼ばれるので15秒キャッシュ"""
+    now = time.monotonic()
+    if _ROOM_CACHE["v"] is None or now - _ROOM_CACHE["t"] > 15:
+        latest = None
+        try:
+            latest = LOGBOOK.env_latest() if LOGBOOK else None
+        except Exception as ex:  # DB が読めなくても画面は止めない
+            log.warning("温湿度の読み出しに失敗: %s", ex)
+        _ROOM_CACHE.update(t=now, v=latest)
+    e = cfg.s["env"]
+    return {"latest": _ROOM_CACHE["v"], "configured": ENV is not None,
+            "range": {k: e[k] for k in ("temp_min", "temp_max", "hum_min", "hum_max")}}
 
 
 STATIC = {"/manifest.json": "application/manifest+json", "/icon-180.png": "image/png",

@@ -6,90 +6,141 @@
 <title>見守りカメラ</title>
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" type="image/png" href="/icon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #F4F2EC; --ink: #1D2430; --sub: #4A5363; --line: #C9C4B8; --card: #FFFFFF;
-    --ok: #1C7A4E; --wait: #F5C04A; --wait-ink: #2A1F00; --warn: #B85C00;
-    --alert: #A9281A; --alert-ink: #8E1F12; --blue: #1F5FB8; --blue-ink: #12407E; --blue-bg: #E4EEFA;
+    --bg: #FFF7EF; --card: #FFFFFF; --ink: #4A3F3A; --sub: #9A8A82; --line: #F1E6DC; --shadow: 0 6px 18px rgba(196,150,120,.16);
+    --milk: #FF8E8E; --milk-bg: #FFECEA; --milk-ink: #C2525A;
+    --room: #4FBF95; --room-bg: #E2F6EE; --room-ink: #2C8A66;
+    --sky: #5AA9E6; --sky-bg: #E3F1FC; --sky-ink: #2E6FA8;
+    --sum: #FFB86B; --sum-bg: #FFF0DF; --sum-ink: #B86A12;
+    --dia-bg: #FFF4D6; --dia-ink: #9A6A00;
+    --wt-bg: #EFEAFF; --wt-ink: #6A50C4;
+    --warn: #E5544B; --warn-bg: #FFE6E3; --fab: #E85D6C;
+    --ok: #2C8A66; --blue: #5AA9E6; --blue-bg: #E3F1FC; --wait-ink: #5A4300;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
-    font-family: "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", sans-serif;
+    font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Noto Sans CJK JP", "Hiragino Sans", sans-serif;
     -webkit-tap-highlight-color: transparent; user-select: none; overflow: hidden; }
-  button, a { font-family: inherit; touch-action: manipulation; cursor: pointer; }
+  button, a { font-family: inherit; touch-action: manipulation; cursor: pointer; color: inherit; }
   button:active, a:active { transform: scale(0.97); }
   svg { flex: none; }
   .page { height: 100%; display: flex; flex-direction: column; }
+  .num { font-variant-numeric: tabular-nums; }
 
   /* 上の帯 */
-  header { height: 72px; flex: none; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .title { display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 700; white-space: nowrap; }
-  .hright { display: flex; align-items: center; gap: 28px; font-size: 20px; color: #3B4453; }
-  #notif { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-  #clock { font-size: 30px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .iconbtn { width: 56px; height: 56px; border-radius: 16px; border: 2px solid var(--line); background: var(--card);
+  header { height: 84px; flex: none; padding: 0 28px; display: flex; align-items: center; gap: 14px; }
+  .face { width: 56px; height: 56px; }
+  .hname { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+  .hname b { font-size: 26px; font-weight: 900; white-space: nowrap; }
+  .hname span { font-size: 16px; font-weight: 700; color: var(--sub); white-space: nowrap; }
+  .ms { display: inline-block; margin-left: 4px; padding: 1px 10px; border-radius: 999px; background: var(--sum-bg); color: var(--sum-ink); font-size: 14px; }
+  .ms.today { background: var(--milk-bg); color: var(--milk-ink); }
+  .atitle { display: none; font-size: 28px; font-weight: 900; color: var(--warn); align-items: center; gap: 10px; white-space: nowrap; }
+  .hright { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .hstat { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 6px; margin-right: 10px; border-radius: 999px;
+    background: var(--room-bg); color: var(--room-ink); font-size: 17px; font-weight: 900; white-space: nowrap; }
+  .hstat .ck { width: 28px; height: 28px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; }
+  .hstat .ck svg { width: 18px; height: 18px; }
+  .hstat small { font-size: 14px; font-weight: 700; opacity: .85; }
+  .hstat.look { background: var(--sum-bg); color: var(--sum-ink); }
+  .hstat.wait { background: var(--dia-bg); color: var(--dia-ink); }
+  .hstat.gray { background: #EFE9E4; color: #7A6E68; }
+  .hdate { font-size: 34px; font-weight: 900; margin-right: 8px; white-space: nowrap; }
+  .hdate small { font-size: 24px; color: var(--sub); }
+  .ibtn { width: 60px; height: 60px; border-radius: 20px; border: 0; background: var(--card); box-shadow: var(--shadow);
     display: flex; align-items: center; justify-content: center; }
+  .ibtn svg { width: 30px; height: 30px; }
 
   /* 本体 */
-  main { flex: 1; min-height: 0; padding: 0 32px 32px; display: flex; gap: 24px; }
-  .video { flex: 0 0 64%; position: relative; border-radius: 24px; background: #151B23; overflow: hidden; }
+  main { flex: 1; min-height: 0; padding: 0 28px 26px; display: flex; gap: 22px; }
+  .video { flex: 0 0 55%; position: relative; border-radius: 30px; background: #1E2233; overflow: hidden;
+    box-shadow: 0 0 0 6px #fff, var(--shadow); }
   .video img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-  .badge { position: absolute; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px;
-    background: rgba(0,0,0,0.55); color: #fff; font-size: 20px; font-weight: 500; }
-  .badge.live { left: 24px; top: 24px; }
-  .badge.live i { width: 12px; height: 12px; border-radius: 6px; background: #FF5A4A; }
-  .badge.head { right: 24px; bottom: 24px; border-radius: 12px; font-size: 18px; color: #E6EAF0; }
-  .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .vb { position: absolute; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px;
+    background: rgba(255,255,255,.9); font-size: 17px; font-weight: 700; }
+  .vb.live { left: 18px; top: 18px; color: var(--fab); }
+  .vb.live i { width: 11px; height: 11px; border-radius: 6px; background: var(--fab); }
+  .vb.head { right: 18px; bottom: 18px; color: var(--sky-ink); }
+  .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 
-  .card { flex: none; border-radius: 24px; padding: 20px 24px; display: flex; align-items: center; gap: 18px;
-    background: var(--ok); color: #fff; }
-  .card .cicon { width: 60px; height: 60px; }
-  .card .ctext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .card .big { font-size: 38px; font-weight: 900; line-height: 1.15; }
-  .card .msg { font-size: 20px; font-weight: 500; line-height: 1.4; }
-  .card.full { flex: 1; flex-direction: column; align-items: flex-start; justify-content: center; }
-  .card.wait { background: var(--wait); color: var(--wait-ink); }
-  .card.warn { background: var(--warn); }
-  .card.gray { background: #5A6372; }
-  .bar { height: 14px; margin-top: 4px; border-radius: 7px; background: rgba(42,31,0,0.18); overflow: hidden; }
-  .bar div { height: 100%; border-radius: 11px; background: var(--wait-ink); transition: width .4s; }
-  .count { font-size: 30px; font-weight: 700; }
+  /* 温湿度と時計 */
+  .top2 { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 216px; gap: 14px; }
+  .box { border-radius: 26px; box-shadow: var(--shadow); padding: 14px 18px; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  .room { background: var(--room-bg); color: var(--room-ink); }
+  .room .lab { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 900; }
+  .room .lab svg { width: 24px; height: 24px; }
+  .room .lab small { margin-left: auto; font-size: 13px; font-weight: 700; opacity: .8; }
+  .room .t { margin-top: 6px; font-size: 30px; font-weight: 900; line-height: 1; white-space: nowrap; }
+  .room .t b { font-size: 70px; letter-spacing: -1px; }
+  .room .h { margin-top: 4px; font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .room .h svg { width: 22px; height: 22px; }
+  .room .h b { font-size: 36px; }
+  .room .ok { margin-top: auto; align-self: flex-start; padding: 3px 12px; border-radius: 999px; background: #fff; font-size: 15px; font-weight: 900; white-space: nowrap; }
+  .room.out { box-shadow: inset 0 0 0 3px var(--warn), var(--shadow); }
+  .room.out .ok { background: var(--warn); color: #fff; }
+  .room .none { margin: auto 0; font-size: 18px; font-weight: 700; line-height: 1.5; opacity: .85; }
+  .clockc { background: var(--card); align-items: center; justify-content: center; padding: 8px; }
+  .clockc svg { width: 198px; height: 198px; max-width: 100%; max-height: 100%; display: block; }
 
-  .milk { flex: 1; min-height: 0; border-radius: 24px; border: 3px solid var(--blue); background: var(--blue-bg);
-    color: var(--blue-ink); text-decoration: none; padding: 20px 26px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
-  .milk.feeding { border-color: #C26A00; background: #FFF1DE; color: #7A4300; }
-  .mtop { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 900; }
-  .mtop svg { width: 34px; height: 34px; }
-  .mtop .go { margin-left: auto; font-size: 18px; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.75); white-space: nowrap; }
-  .mlabel { margin-top: 6px; font-size: 22px; font-weight: 700; }
-  .mbig { font-size: 40px; font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .mbig b { font-size: 104px; font-weight: 900; }
-  .msub { margin-top: 6px; font-size: 20px; font-weight: 500; line-height: 1.45; }
-  .mfoot { margin-top: auto; padding-top: 10px; border-top: 2px solid rgba(18,64,126,.18); font-size: 22px; font-weight: 700; line-height: 1.4; }
-  .mfoot small { display: block; font-size: 17px; font-weight: 500; }
-  .feeding .mfoot { border-top-color: rgba(122,67,0,.2); }
+  /* ミルク */
+  .milk { flex: 1; min-height: 0; border-radius: 28px; padding: 14px 22px 12px; display: flex; flex-direction: column; box-shadow: var(--shadow);
+    background: var(--milk-bg); color: var(--milk-ink); text-decoration: none; position: relative; overflow: hidden; }
+  .milk::after { content: ""; position: absolute; right: -40px; bottom: -40px; width: 180px; height: 180px; border-radius: 50%; background: rgba(255,255,255,.45); }
+  .milk.feeding { background: var(--sum-bg); color: var(--sum-ink); }
+  .mtop { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 900; }
+  .bub { width: 48px; height: 48px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+  .bub svg { width: 28px; height: 28px; }
+  .go { margin-left: auto; height: 42px; padding: 0 18px; border-radius: 999px; background: var(--fab); color: #fff; font-size: 17px; font-weight: 900;
+    display: flex; align-items: center; white-space: nowrap; }
+  .feeding .go { background: var(--sum-ink); }
+  .pulse { display: inline-block; width: 12px; height: 12px; border-radius: 6px; background: currentColor; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .2; } }
+  .mmid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; position: relative; z-index: 1; }
+  .mlabel { font-size: 22px; font-weight: 700; }
+  .mbig { font-size: 40px; font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .mbig b { font-size: 104px; font-weight: 900; letter-spacing: -2px; }
+  .msub { margin-top: 4px; font-size: 19px; font-weight: 700; line-height: 1.5; opacity: .9; }
+  .mfoot { padding-top: 10px; border-top: 2px dashed rgba(194,82,90,.25); font-size: 20px; font-weight: 900; display: flex; align-items: baseline; gap: 10px;
+    flex-wrap: wrap; position: relative; z-index: 1; }
+  .mfoot small { font-size: 16px; font-weight: 700; opacity: .85; }
+  .feeding .mfoot { border-top-color: rgba(184,106,18,.25); }
+
+  /* 下のボタン */
   .btns { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .btns.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .btn { height: 88px; border-radius: 20px; border: 2px solid var(--line); background: var(--card); color: var(--ink);
-    font-size: 20px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
-  .btn.dark { border-color: var(--ink); }
-  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn { height: 76px; border-radius: 24px; border: 0; background: var(--card); box-shadow: var(--shadow); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 19px; font-weight: 900; white-space: nowrap; }
+  .btn .bub { width: 46px; height: 46px; } .btn .bub svg { width: 26px; height: 26px; }
+  .btn.pause .bub { background: var(--wt-bg); color: var(--wt-ink); }
+  .btn.play { background: var(--room); color: #fff; } .btn.play .bub { background: rgba(255,255,255,.25); color: #fff; }
+  .btn.head .bub { background: var(--sky-bg); color: var(--sky-ink); }
+  .btn.sun .bub { background: var(--sum-bg); color: var(--sum-ink); }
+
+  /* 通信できない */
+  .offline { flex: 1; border-radius: 28px; background: #EFE9E4; color: #6E625C; padding: 32px; display: flex; flex-direction: column; justify-content: center; gap: 10px; box-shadow: var(--shadow); }
+  .offline b { font-size: 40px; font-weight: 900; } .offline span { font-size: 21px; font-weight: 700; line-height: 1.5; }
+  .offline svg { width: 64px; height: 64px; }
 
   /* アラート */
-  body.alert { background: var(--alert); }
-  body.alert header, body.alert .hright, body.alert #clock { color: #fff; }
-  body.alert .title { font-size: 26px; font-weight: 900; }
-  body.alert .video { border: 6px solid #fff; }
-  .acard { flex: 1; min-height: 0; border-radius: 24px; background: #fff; color: var(--alert-ink); padding: 32px;
-    display: flex; flex-direction: column; gap: 6px; }
-  .acard .big { font-size: 50px; font-weight: 900; line-height: 1.15; }
-  .acard .sec { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
-  .acard .sec b { font-size: 120px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-  .acard .sec span { font-size: 36px; font-weight: 700; }
-  .acard .sent { margin-top: auto; display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; color: var(--ink); }
-  .ack { height: 120px; flex: none; border-radius: 24px; border: 0; background: #FFD84D; color: var(--wait-ink);
-    font-size: 34px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 14px; }
-  .anote { flex: none; font-size: 18px; line-height: 1.5; color: #FFE3DD; text-align: center; }
+  body.alert { background: var(--warn-bg); }
+  body.alert .video { box-shadow: 0 0 0 7px var(--warn), var(--shadow); }
+  body.alert .face, body.alert .hname, body.alert .hstat { display: none; }
+  body.alert .atitle { display: flex; }
+  .acard { flex: 1; min-height: 0; border-radius: 28px; background: #fff; color: var(--warn); padding: 26px 28px; display: flex; flex-direction: column; box-shadow: var(--shadow); }
+  .acard .big { font-size: 46px; font-weight: 900; line-height: 1.2; }
+  .acard .sec { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+  .acard .sec b { font-size: 128px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .acard .sec span { font-size: 36px; font-weight: 900; }
+  .acard .sent { margin-top: auto; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; color: var(--ink); }
+  .ack { flex: none; height: 118px; border-radius: 28px; border: 0; background: #FFD84D; color: var(--wait-ink); font-size: 34px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; gap: 14px; box-shadow: 0 6px 0 #E3B92A; }
+  .ack svg { width: 42px; height: 42px; }
+  .ack.done { background: #fff; color: var(--ink); font-size: 26px; box-shadow: var(--shadow); }
+  .anote { flex: none; font-size: 18px; font-weight: 700; line-height: 1.5; color: var(--warn); text-align: center; }
 
   /* 夜の画面・画面オフ */
   #night { position: fixed; inset: 0; z-index: 30; background: #0A0D12; color: #9AA4B2; display: none;
@@ -104,19 +155,19 @@
   #dim { position: fixed; inset: 0; z-index: 40; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s; }
 
   /* 下から出るパネル（明るさ）・設定 */
-  .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(29,36,48,0.55); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(74,63,58,0.5); display: none; align-items: center; justify-content: center; padding: 16px; }
   .sheet.show { display: flex; }
   .panel { width: min(900px, 100%); background: var(--card); border-radius: 28px; padding: 30px 34px; display: flex; flex-direction: column; gap: 18px; }
   .phead { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .phead h2 { margin: 0; font-size: 36px; font-weight: 900; }
-  .close { white-space: nowrap; flex: none; height: 64px; padding: 0 26px; border-radius: 18px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); font-size: 24px; font-weight: 700; }
+  .close { white-space: nowrap; flex: none; height: 64px; padding: 0 26px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font-size: 24px; font-weight: 700; }
   .levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .opt { min-height: 112px; border-radius: 18px; border: 3px solid var(--line); background: var(--card); color: var(--ink);
     font-size: 26px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
   .opt small { font-size: 16px; font-weight: 500; }
   .opt.on { background: var(--ink); color: #fff; border-color: var(--ink); }
   .fine { display: flex; align-items: center; justify-content: center; gap: 24px; }
-  .fine button { width: 96px; height: 96px; border-radius: 48px; border: 3px solid var(--ink); background: var(--card); color: var(--ink); font-size: 40px; font-weight: 700; }
+  .fine button { width: 96px; height: 96px; border-radius: 48px; border: 3px solid var(--line); background: var(--card); color: var(--ink); font-size: 40px; font-weight: 700; }
   #blevel { min-width: 180px; text-align: center; font-size: 56px; font-weight: 900; font-variant-numeric: tabular-nums; }
   .pnote { font-size: 19px; color: var(--sub); line-height: 1.5; }
 
@@ -124,16 +175,16 @@
   #settings.show { display: flex; }
   .shead { display: flex; align-items: center; gap: 20px; }
   .shead h2 { margin: 0; font-size: 40px; font-weight: 900; }
-  .back { height: 64px; padding: 0 24px 0 16px; border-radius: 18px; border: 2px solid var(--ink); background: var(--card);
+  .back { height: 64px; padding: 0 24px 0 16px; border-radius: 999px; border: 0; box-shadow: var(--shadow); background: var(--card);
     color: var(--ink); font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
   .grid { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-  .box { border-radius: 24px; background: var(--card); padding: 26px 28px; display: flex; flex-direction: column; gap: 12px; }
-  .box h3 { margin: 0; font-size: 28px; font-weight: 700; }
-  .box p { margin: 0; font-size: 19px; color: var(--sub); }
+  .sbox { border-radius: 24px; background: var(--card); box-shadow: var(--shadow); padding: 26px 28px; display: flex; flex-direction: column; gap: 12px; }
+  .sbox h3 { margin: 0; font-size: 28px; font-weight: 900; }
+  .sbox p { margin: 0; font-size: 19px; color: var(--sub); }
   .choices { margin-top: auto; display: grid; gap: 12px; }
   .row { display: flex; align-items: center; justify-content: space-between; font-size: 22px; }
-  .row b.on { color: var(--ok); } .row b.off { color: #5A6372; }
-  .test { margin-top: auto; height: 96px; border-radius: 18px; border: 0; background: var(--blue); color: #fff;
+  .row b.on { color: var(--ok); } .row b.off { color: var(--sub); }
+  .test { margin-top: auto; height: 96px; border-radius: 999px; border: 0; background: var(--blue); color: #fff;
     font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 12px; }
   /* 頭の向き */
   .heads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -157,15 +208,14 @@
   @media (max-width: 900px) {
     html, body { overflow: auto; }
     .page { height: auto; min-height: 100%; }
-    header { padding: 0 16px; height: 60px; } .title { font-size: 18px; } .hright { gap: 14px; font-size: 16px; }
-    #notif { display: none; } #clock { font-size: 22px; } .iconbtn { width: 48px; height: 48px; }
-    main { flex-direction: column; padding: 0 16px 16px; gap: 14px; }
-    .video { flex: none; aspect-ratio: 16 / 9; }
-    .badge { font-size: 15px; padding: 6px 12px; } .badge.live { left: 12px; top: 12px; } .badge.head { right: 12px; bottom: 12px; font-size: 14px; }
-    .card, .acard { flex: none; padding: 16px 18px; } .card .big { font-size: 28px; } .card .msg { font-size: 17px; }
-    .card svg.cicon { width: 44px; height: 44px; } .card.full { flex: none; }
+    header { padding: 0 14px; height: 64px; gap: 10px; } .face { width: 42px; height: 42px; } .hname b { font-size: 20px; } .hname span { font-size: 13px; }
+    .hstat, .hdate { display: none; } .ibtn { width: 48px; height: 48px; } .atitle { font-size: 20px; }
+    main { flex-direction: column; padding: 0 14px 16px; gap: 14px; }
+    .video { flex: none; aspect-ratio: 4 / 3; }
+    .top2 { grid-template-rows: 180px; } .room .t b { font-size: 52px; } .clockc svg { width: 160px; height: 160px; }
+    .milk, .acard { flex: none; padding: 16px 18px; } .mbig b { font-size: 72px; } .mbig { font-size: 28px; }
     .acard .big { font-size: 34px; } .acard .sec b { font-size: 80px; } .ack { height: 96px; font-size: 28px; }
-    .milk { flex: none; padding: 16px 18px; } .mtop { font-size: 22px; } .mbig b { font-size: 64px; } .mbig { font-size: 28px; } .btn { height: 76px; font-size: 17px; }
+    .btn { font-size: 16px; gap: 6px; } .btn .bub { width: 36px; height: 36px; }
     .grid { grid-template-columns: 1fr; } .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #settings { padding: 16px; } .shead h2 { font-size: 30px; } .phead h2 { font-size: 28px; } .panel { padding: 22px; }
     #nclock { font-size: 96px; } .pill { font-size: 22px; }
@@ -178,26 +228,25 @@
 <body>
 <div class="page">
   <header>
-    <div class="title" id="title">
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><circle cx="12" cy="14" r="2.5"/></svg>
-      <span id="titletext">見守りカメラ</span>
-    </div>
+    <svg class="face" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="20" fill="#FFE9DA"/><path d="M22 6c3-2 6 0 4 3" fill="none" stroke="#E8A98A" stroke-width="2.5" stroke-linecap="round"/><circle cx="17" cy="24" r="2.2" fill="#4A3F3A"/><circle cx="31" cy="24" r="2.2" fill="#4A3F3A"/><ellipse cx="13" cy="30" rx="3.5" ry="2.2" fill="#FFB3B3"/><ellipse cx="35" cy="30" rx="3.5" ry="2.2" fill="#FFB3B3"/><path d="M20 31c2.2 2.4 5.8 2.4 8 0" fill="none" stroke="#4A3F3A" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <div class="hname"><b>見守りカメラ</b><span id="bdays"></span></div>
+    <div class="atitle"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.5"/></svg>すぐに様子を見てください</div>
     <div class="hright">
-      <span id="notif"></span>
-      <span id="clock">--:--</span>
-      <a class="iconbtn" href="/dash" aria-label="育児の記録（ダッシュボード）">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1D2430" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      <span class="hstat" id="hstat"></span>
+      <span class="hdate num" id="hdate"></span>
+      <a class="ibtn" href="/dash" aria-label="育児の記録（ダッシュボード）">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C2525A" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
       </a>
-      <button class="iconbtn" id="openSettings" aria-label="設定">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1D2430" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <button class="ibtn" id="openSettings" aria-label="設定">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#9A8A82" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
     </div>
   </header>
   <main>
     <div class="video">
       <img id="video" src="/stream.mjpg" alt="ライブ映像">
-      <div class="badge live"><i></i>ライブ映像</div>
-      <div class="badge head" id="headlabel">頭：奥</div>
+      <div class="vb live"><i></i>ライブ</div>
+      <div class="vb head" id="headlabel">頭：奥</div>
     </div>
     <div class="side" id="side"></div>
   </main>
@@ -246,12 +295,12 @@
     <h2 id="stitle">設定</h2>
   </div>
   <div class="grid">
-    <div class="box">
+    <div class="sbox">
       <h3>赤ちゃんの頭の向き</h3>
       <p>カメラの側から見て、頭がどちらにあるか</p>
       <div class="heads" id="headsB" style="margin-top:auto"></div>
     </div>
-    <div class="box">
+    <div class="sbox">
       <h3>お知らせまでの時間</h3>
       <p>顔が見えなくなってから、通知するまでの秒数</p>
       <div class="choices" style="grid-template-columns:repeat(3,minmax(0,1fr))">
@@ -260,7 +309,7 @@
         <button class="opt" data-set="absent_sec" data-v="30">30秒</button>
       </div>
     </div>
-    <div class="box">
+    <div class="sbox">
       <h3>夜の画面</h3>
       <p id="nightdesc">夜は画面を暗くします（アラートのときは明るく）</p>
       <div class="choices" style="grid-template-columns:repeat(3,minmax(0,1fr))">
@@ -269,10 +318,11 @@
         <button class="opt" data-set="night_mode" data-v="none">そのまま</button>
       </div>
     </div>
-    <div class="box">
+    <div class="sbox">
       <h3>通知</h3>
       <div class="row"><span>Discord</span><b id="ndiscord"></b></div>
       <div class="row"><span>メール</span><b id="nmail"></b></div>
+      <div class="row"><span>アプリ（スマホ）</span><b id="npush"></b></div>
       <button class="test" id="testNotify">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>
         テスト通知を送る</button>
@@ -284,6 +334,12 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg>',
+  look: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>',
+  dot: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>',
+  therm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg>',
+  drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>',
+  bottle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><path d="M10 2v3l-2 3v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8l-2-3V2"/><path d="M8 12h8"/></svg>',
   ok: '<svg class="cicon" width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>',
   search: '<svg class="cicon" width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
   pause: '<svg class="cicon" width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8.5v7M14 8.5v7"/></svg>',
@@ -369,75 +425,129 @@ function openHead() {
 function closeHead() { $('headSheet').classList.remove('show'); $('headPreview').removeAttribute('src'); }
 
 /* ---------- 右側の表示 ---------- */
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
 function hmDur(min) {
   const h = Math.floor(min / 60), m = min % 60;
   return h > 0 ? '<b>' + h + '</b>時間<b>' + m + '</b>分' : '<b>' + m + '</b>分';
 }
-function milkButton() {
-  const o = S && S.milk_open, m = S && S.milk_last, t = S && S.milk_today;
-  const today = t && t.count ? '今日 ' + t.count + '回・合計 ' + t.total + 'ml<small>ミルク ' + t.milk + 'ml ／ 母乳 ' + t.breast + 'ml</small>' : '今日はまだ記録がありません';
-  if (o) {
-    return '<a class="milk feeding" href="/milk"><div class="mtop">' + ICON.milk + '授乳中<span class="go">終わったら押す ›</span></div>' +
-      '<div class="mlabel">' + o.time + ' から</div><div class="mbig">' + hmDur(o.elapsed_min) + '</div>' +
-      '<div class="msub">飲み終わったら押して<br>ミルクと母乳の量を入れます</div><div class="mfoot">' + today + '</div></a>';
+// アナログ時計（文字盤は一度だけ作り、針だけ動かす）
+function clockSvg() {
+  let t = '';
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6, r = 66, x = (80 + Math.sin(a) * r).toFixed(1), y = (80 - Math.cos(a) * r).toFixed(1);
+    t += i % 3 === 0 ? '<text x="' + x + '" y="' + (+y + 6) + '" text-anchor="middle" font-size="17" font-weight="900" fill="#9A8A82">' + (i || 12) + '</text>'
+                     : '<circle cx="' + x + '" cy="' + y + '" r="3" fill="#E9D9CC"/>';
   }
-  return '<a class="milk" href="/milk"><div class="mtop">' + ICON.milk + 'ミルク・母乳<span class="go">押して記録 ›</span></div>' +
-    '<div class="mlabel">前回の授乳から</div>' +
-    (m ? '<div class="mbig">' + hmDur(m.minutes_ago) + '</div><div class="msub">前回 ' + m.time + ' 開始・<b>' + m.amount + 'ml</b><br>ミルク ' + m.milk + 'ml ＋ 母乳 ' + m.breast + 'ml</div>'
+  return '<svg viewBox="0 0 160 160" aria-label="時計"><circle cx="80" cy="80" r="78" fill="#FFF7EF"/><circle cx="80" cy="80" r="76" fill="none" stroke="#FFD9D3" stroke-width="4"/>' + t +
+    '<line id="hh" x1="80" y1="80" x2="80" y2="40" stroke="#4A3F3A" stroke-width="8" stroke-linecap="round"/>' +
+    '<line id="mh" x1="80" y1="80" x2="80" y2="24" stroke="#4A3F3A" stroke-width="5" stroke-linecap="round"/>' +
+    '<line id="sh" x1="80" y1="92" x2="80" y2="22" stroke="#FF8E8E" stroke-width="2.5" stroke-linecap="round"/>' +
+    '<circle cx="80" cy="80" r="6" fill="#FF8E8E"/></svg>';
+}
+function setHands() {
+  const d = new Date(), h = d.getHours() % 12, m = d.getMinutes(), sec = d.getSeconds();
+  const rot = (id, deg) => { const e = $(id); if (e) e.setAttribute('transform', 'rotate(' + deg + ' 80 80)'); };
+  rot('hh', (h + m / 60) * 30); rot('mh', (m + sec / 60) * 6); rot('sh', sec * 6);
+}
+function roomBox() {
+  const r = S.room || {}, l = r.latest, g = r.range || {};
+  if (!l) {
+    return '<div class="box room"><div class="lab">' + ICON.therm + 'お部屋</div><div class="none">' +
+      (r.configured ? '温湿度を<br>読み込み中です' : '温湿度計が<br>つながっていません') + '</div></div>';
+  }
+  const msgs = [];
+  if (l.temp < g.temp_min) msgs.push('寒い'); if (l.temp > g.temp_max) msgs.push('暑い');
+  if (l.hum < g.hum_min) msgs.push('乾燥'); if (l.hum > g.hum_max) msgs.push('じめじめ');
+  const old = l.minutes_ago >= 30 ? '<small>' + l.time + ' の値</small>' : '';
+  return '<div class="box room' + (msgs.length ? ' out' : '') + '"><div class="lab">' + ICON.therm + 'お部屋' + old + '</div>' +
+    '<div class="t num"><b>' + Number(l.temp).toFixed(1) + '</b>℃</div>' +
+    '<div class="h">' + ICON.drop + '湿度 <b class="num">' + Math.round(l.hum) + '</b>%</div>' +
+    '<span class="ok">' + (msgs.length ? msgs.join('・') : 'ちょうどいい') + '</span></div>';
+}
+function milkCard() {
+  const o = S.milk_open, m = S.milk_last, t = S.milk_today;
+  const foot = '<div class="mfoot">' + (t && t.count ? '今日 ' + t.count + '回・合計 ' + t.total + 'ml<small>ミルク ' + t.milk + ' ／ 母乳 ' + t.breast + '</small>' : '今日はまだ記録がありません') + '</div>';
+  if (o) {
+    return '<a class="milk feeding" href="/milk"><div class="mtop"><span class="bub">' + ICON.bottle + '</span>授乳中<span class="pulse"></span><span class="go">終わったら押す ›</span></div>' +
+      '<div class="mmid"><div class="mlabel">' + o.time + ' から</div><div class="mbig">' + hmDur(o.elapsed_min) + '</div>' +
+      '<div class="msub">飲み終わったら押して<br>ミルクと母乳の量を入れます</div></div>' + foot + '</a>';
+  }
+  return '<a class="milk" href="/milk"><div class="mtop"><span class="bub">' + ICON.bottle + '</span>ミルク・母乳<span class="go">押して記録 ›</span></div>' +
+    '<div class="mmid"><div class="mlabel">前回の授乳から</div>' +
+    (m ? '<div class="mbig">' + hmDur(m.minutes_ago) + '</div><div class="msub">' + m.time + ' 開始・<b>' + m.amount + 'ml</b>（ミルク ' + m.milk + ' ＋ 母乳 ' + m.breast + '）</div>'
        : '<div class="mbig" style="font-size:44px">記録なし</div><div class="msub">あげ始めに押してください</div>') +
-    '<div class="mfoot">' + today + '</div></a>';
+    '</div>' + foot + '</a>';
 }
 function buttons(st) {
   const paused = st.phase === 'PAUSED' || st.phase === 'NO_CAMERA';
   const local = S && S.local;
   const arm = paused
-    ? '<button class="btn primary" data-act="arm">' + ICON.play + '見守り開始</button>'
-    : '<button class="btn dark" data-act="disarm">' + ICON.pauseS + '一時停止</button>';
-  const head = '<button class="btn" data-act="head">' + ICON.head + '頭の向き</button>';
-  const bright = local ? '<button class="btn" data-act="bright">' + ICON.sun + '明るさ</button>' : '';
+    ? '<button class="btn play" data-act="arm"><span class="bub">' + ICON.play + '</span>見守り開始</button>'
+    : '<button class="btn pause" data-act="disarm"><span class="bub">' + ICON.pauseS + '</span>一時停止</button>';
+  const head = '<button class="btn head" data-act="head"><span class="bub">' + ICON.head + '</span>頭の向き</button>';
+  const bright = local ? '<button class="btn sun" data-act="bright"><span class="bub">' + ICON.sun + '</span>明るさ</button>' : '';
   return '<div class="btns' + (local ? '' : ' two') + '">' + arm + head + bright + '</div>';
 }
+// 上の小さな「見守り中」の表示
+function headerStatus(st) {
+  let cls = '', icon = ICON.check, t, sub = '';
+  if (!online) { cls = 'gray'; icon = ICON.dot; t = '通信できません'; }
+  else if (st.phase === 'WATCHING' && st.face_visible) { t = '見守り中'; sub = '顔OK・' + dur(st.armed_sec); }
+  else if (st.phase === 'WATCHING') { cls = 'look'; icon = ICON.look; t = '顔を探しています'; sub = 'あと' + Math.max(0, Math.ceil(st.absent_limit - st.absent_sec)) + '秒で通知'; }
+  else if (st.phase === 'WAITING') { cls = 'wait'; icon = ICON.look; t = '顔を確認中'; sub = Math.floor(st.confirm_progress) + ' / ' + st.confirm_sec + '秒'; }
+  else if (st.phase === 'PAUSED') { cls = 'gray'; icon = ICON.dot; t = '一時停止中'; sub = '寝かせたら「見守り開始」'; }
+  else if (st.phase === 'NO_CAMERA') { cls = 'gray'; icon = ICON.dot; t = 'カメラなし'; sub = 'ケーブルを確認'; }
+  else { cls = 'gray'; icon = ICON.dot; t = '起動中…'; }
+  const h = $('hstat');
+  h.className = 'hstat ' + cls;
+  h.innerHTML = '<span class="ck">' + icon + '</span>' + t + (sub ? '<small>' + sub + '</small>' : '');
+}
+function renderBaby() {
+  const b = S && S.baby;
+  if (!b || b.days == null || b.days < 0) { $('bdays').textContent = ''; return; }
+  const ms = b.milestone || {};
+  $('bdays').innerHTML = '生後' + b.days + '日' +
+    (ms.today ? '<span class="ms today">今日で ' + esc(ms.today) + '</span>'
+     : ms.next && ms.next.in_days <= 3 ? '<span class="ms">あと' + ms.next.in_days + '日で ' + esc(ms.next.label) + '</span>' : '');
+}
+let topBuilt = false;
 function renderSide() {
   const st = (S && S.status) || {};
+  const alert = online && st.phase === 'ALERT';
+  document.body.classList.toggle('alert', alert);
+  headerStatus(st);
+  if (S) renderBaby();
   let html, key;
-  document.body.classList.toggle('alert', online && st.phase === 'ALERT');
   if (!online) {
     key = 'offline';
-    html = '<div class="card gray full">' + ICON.warn + '<div class="big">通信できません</div><div class="msg">見守りカメラの<br>プログラムにつながりません。<br>自動で再接続します。</div></div>';
-  } else if (st.phase === 'ALERT') {
+    html = '<div class="offline">' + ICON.warn + '<b>通信できません</b><span>見守りカメラのプログラムに<br>つながりません。自動で再接続します。</span></div>';
+  } else if (alert) {
     key = 'alert' + st.acked + Math.floor(st.absent_sec || 0);
-    const n = S.notify, sent = (n.discord || n.mail) ? 'スマホに通知しました' : '通知先が未設定です';
+    const n = S.notify, sent = (n.discord || n.mail || n.push) ? 'スマホに通知しました' : '通知先が未設定です';
     html = '<div class="acard"><div class="big">顔が<br>見えません</div>' +
       '<div class="sec"><b>' + Math.floor(st.absent_sec || 0) + '</b><span>秒</span></div>' +
       '<div class="sent">' + ICON.bell + sent + '</div></div>' +
       (st.acked
-        ? '<div class="ack" style="background:#fff;color:#1D2430;font-size:26px">再通知を止めています</div><div class="anote">顔が見えると、自動で見守りに戻ります</div>'
+        ? '<div class="ack done">再通知を止めています</div><div class="anote">顔が見えると、自動で見守りに戻ります</div>'
         : '<button class="ack" data-act="ack">' + ICON.eye + '様子を見ました</button><div class="anote">押すと再通知を止めて、顔が見えるまで待ちます</div>');
   } else {
-    let card;
-    if (st.phase === 'WATCHING' && st.face_visible) {
-      card = '<div class="card">' + ICON.ok + '<div class="ctext"><div class="big">見守り中</div><div class="msg">顔OK・見守り ' + dur(st.armed_sec) + '</div></div></div>';
-    } else if (st.phase === 'WATCHING') {
-      const left = Math.max(0, Math.ceil(st.absent_limit - st.absent_sec));
-      card = '<div class="card warn">' + ICON.search + '<div class="ctext"><div class="big">顔を探しています</div><div class="msg">あと' + left + '秒で通知します</div></div></div>';
-    } else if (st.phase === 'WAITING') {
-      const p = Math.min(100, Math.round(100 * st.confirm_progress / st.confirm_sec));
-      card = '<div class="card wait">' + ICON.search + '<div class="ctext"><div class="big">顔を確認中</div>' +
-        '<div class="bar"><div style="width:' + p + '%"></div></div><div class="msg">' + Math.floor(st.confirm_progress) + ' / ' + st.confirm_sec + '秒（見えたら見守り開始）</div></div></div>';
-    } else if (st.phase === 'PAUSED') {
-      card = '<div class="card gray">' + ICON.pause + '<div class="ctext"><div class="big">一時停止中</div><div class="msg">寝かせたら「見守り開始」</div></div></div>';
-    } else if (st.phase === 'NO_CAMERA') {
-      card = '<div class="card gray">' + ICON.cam + '<div class="ctext"><div class="big">カメラなし</div><div class="msg">ケーブルを確認してください</div></div></div>';
-    } else {
-      card = '<div class="card gray">' + ICON.search + '<div class="ctext"><div class="big">起動中…</div></div></div>';
+    const room = roomBox(), milk = milkCard(), btn = buttons(st);
+    key = 'n' + room + milk + btn;
+    if (key !== sideKey) {
+      // 時計の針を作り直さないように、温湿度・ミルク・ボタンだけ差し替える
+      if (!topBuilt || !$('roomSlot')) {
+        $('side').innerHTML = '<div class="top2"><div id="roomSlot" style="display:contents"></div><div class="box clockc">' + clockSvg() + '</div></div>' +
+          '<div id="milkSlot" style="display:contents"></div><div id="btnSlot" style="display:contents"></div>';
+        topBuilt = true; setHands();
+      }
+      $('roomSlot').innerHTML = room; $('milkSlot').innerHTML = milk; $('btnSlot').innerHTML = btn;
+      sideKey = key;
     }
-    key = card + JSON.stringify([S.milk_last, S.milk_open, S.milk_today]) + S.local;
-    html = card + milkButton() + buttons(st);
+    $('headlabel').textContent = '頭：' + HEAD_JA[(S && S.settings.head) || 'far'];
+    return;
   }
-  if (key !== sideKey) { $('side').innerHTML = html; sideKey = key; }
-  $('titletext').textContent = online && st.phase === 'ALERT' ? 'アラート　すぐに様子を見てください' : '見守りカメラ';
-  const n = S ? S.notify : null;
-  $('notif').innerHTML = n ? ICON.bell + ((n.discord || n.mail) ? (st.phase === 'PAUSED' ? '通知 停止中' : '通知 オン') : '通知 未設定') : '';
+  if (key !== sideKey) { $('side').innerHTML = html; sideKey = key; topBuilt = false; }
   $('headlabel').textContent = '頭：' + HEAD_JA[(S && S.settings.head) || 'far'];
 }
 
@@ -521,6 +631,8 @@ function renderSettings() {
   const d = $('ndiscord'), m = $('nmail');
   d.textContent = S.notify.discord ? 'オン' : '未設定'; d.className = S.notify.discord ? 'on' : 'off';
   m.textContent = S.notify.mail ? 'オン' : '未設定'; m.className = S.notify.mail ? 'on' : 'off';
+  const pu = $('npush'), np = S.notify.push || 0;
+  pu.textContent = np ? np + '台' : '未設定'; pu.className = np ? 'on' : 'off';
 }
 $('settings').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-set]'); if (!b) return;
@@ -552,9 +664,14 @@ async function poll() {
   renderSide();
   if (S) applyDisplay();
 }
-function tick() { const d = new Date(); $('clock').textContent = hm(d); if ($('night').classList.contains('show')) $('nclock').textContent = hm(d); }
+function tick() {
+  const d = new Date();
+  $('hdate').innerHTML = (d.getMonth() + 1) + '月' + d.getDate() + '日<small>（' + WD[d.getDay()] + '）</small>';
+  setHands();
+  if ($('night').classList.contains('show')) $('nclock').textContent = hm(d);
+}
 $('video').onerror = () => setTimeout(() => { $('video').src = '/stream.mjpg?t=' + Date.now(); }, 3000);
-tick(); setInterval(tick, 5000);
+tick(); setInterval(tick, 1000);
 poll(); setInterval(poll, 1000);
 </script>
 </body>

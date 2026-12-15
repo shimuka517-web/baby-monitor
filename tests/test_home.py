@@ -118,6 +118,15 @@ class TestLogbook(unittest.TestCase):
         rows = self.sheet.tables["室温"]
         self.assertEqual(list(rows), ["e2026112610"])    # 10時台の平均が1行
         self.assertEqual(rows["e2026112610"][1], 22.3)
+        # タッチ画面用の、いちばん新しい値だけ（env_summary と同じ）
+        self.clock.t += timedelta(minutes=40)
+        last = self.lb.env_latest()
+        self.assertEqual(last["time"], "11:15")
+        self.assertAlmostEqual(last["temp"], 22.75)
+        self.assertEqual(last["minutes_ago"], 40)
+
+    def test_env_latest_empty(self):
+        self.assertIsNone(self.lb.env_latest())
 
     def test_offline_queue_in_order(self):
         self.sheet.ok = False

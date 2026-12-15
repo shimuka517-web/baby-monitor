@@ -222,6 +222,16 @@ class Logbook:
             c.execute("INSERT INTO meta (k, v) VALUES ('env_hour', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
                       (hour.isoformat(),))
 
+    def env_latest(self):
+        """いちばん新しい温湿度（タッチ画面用・軽い）"""
+        with self.lock, self._db() as c:
+            r = c.execute("SELECT ts, temp, hum FROM env ORDER BY ts DESC LIMIT 1").fetchone()
+        if not r:
+            return None
+        lt = datetime.fromisoformat(r["ts"])
+        return {"temp": r["temp"], "hum": r["hum"], "time": lt.strftime("%H:%M"),
+                "minutes_ago": max(0, int((self.clock() - lt).total_seconds() // 60))}
+
     def env_summary(self, hours=24, step_min=15):
         now = self.clock()
         since = now - timedelta(hours=hours)
