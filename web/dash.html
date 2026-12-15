@@ -62,6 +62,10 @@
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; font-size: 13px; font-weight: 700;
     text-decoration: none; background: var(--card); box-shadow: var(--shadow); white-space: nowrap; }
   .chip i { width: 9px; height: 9px; border-radius: 5px; background: var(--sub); }
+  .bedback { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 52px; padding: 0 18px 0 12px; border-radius: 999px;
+    background: var(--fab, #E85D6C); color: #fff; font-size: 18px; font-weight: 900; text-decoration: none; box-shadow: var(--shadow); white-space: nowrap; }
+  .bedback svg { width: 24px; height: 24px; }
+  .bedback[hidden] { display: none; }
   #clock { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
 
   /* ひと目で分かるタイル */
@@ -237,6 +241,7 @@
 <body>
 <div class="wrap">
   <header>
+    <a class="bedback" id="bedback" href="/" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>見守り画面</a>
     <svg class="face" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="20" fill="#FFE9DA"/><path d="M22 6c3-2 6 0 4 3" fill="none" stroke="#E8A98A" stroke-width="2.5" stroke-linecap="round"/><circle cx="17" cy="24" r="2.2" fill="#4A3F3A"/><circle cx="31" cy="24" r="2.2" fill="#4A3F3A"/><ellipse cx="13" cy="30" rx="3.5" ry="2.2" fill="#FFB3B3"/><ellipse cx="35" cy="30" rx="3.5" ry="2.2" fill="#FFB3B3"/><path d="M20 31c2.2 2.4 5.8 2.4 8 0" fill="none" stroke="#4A3F3A" stroke-width="2.2" stroke-linecap="round"/></svg>
     <div class="hname"><b id="bname">育児の記録</b><span id="bdays"></span></div>
     <div class="hright">
@@ -281,6 +286,13 @@ const $ = (id) => document.getElementById(id);
 let D = null, undoId = null, toastTimer = null, diaperAgo = 0;
 let camLink = null, lanChecked = '';   // カメラ：家のWi-Fiにいるときだけリンク
 const SOURCE = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'ベッド横の画面' : 'スマホ・PC';
+// ベッドのタッチ画面（や、その画面を開いたタブレット）から来たときは「見守り画面に戻る」を出す
+const FROM_BED = (() => {
+  try {
+    if (new URLSearchParams(location.search).get('from') === 'bed') sessionStorage.setItem('fromBed', '1');
+    return sessionStorage.getItem('fromBed') === '1' || SOURCE === 'ベッド横の画面';
+  } catch (e) { return SOURCE === 'ベッド横の画面'; }
+})();
 const two = (n) => String(n).padStart(2, '0');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function hmDur(min) {
@@ -569,7 +581,7 @@ function renderHeader() {
     ALERT: ['アラート', 'var(--warn)'], PAUSED: ['一時停止', 'var(--sub)'], NO_CAMERA: ['カメラなし', 'var(--sub)'] };
   const [t, col] = map[m.phase] || ['見守り', 'var(--sub)'];
   $('mon').innerHTML = '<i style="background:' + col + '"></i><span>' + t + '</span>';
-  $('mon').href = camLink || '#';
+  $('mon').href = FROM_BED ? '/' : (camLink || '#');
 }
 function renderAll() {
   if (!D) return;
@@ -588,7 +600,8 @@ function openMenu() {
     '<button class="mi milk" data-act="milk">' + IC.milk + (o ? '授乳をおわる<small>' + o.time + ' から ' + o.elapsed_min + '分</small>' : 'ミルク・母乳<small>あげ始めに押す</small>') + '</button>' +
     '<button class="mi dia" data-act="diaper">' + IC.dia + 'おむつ<small>おしっこ・うんち</small></button>' +
     '<button class="mi wt" data-act="weight">' + IC.wt + 'たいじゅう<small>g で入れる</small></button>' +
-    (camLink ? '<a class="mi cam" href="' + camLink + '">' + IC.cam + '見守りカメラ<small>家のWi-Fi</small></a>'
+    (FROM_BED ? '<a class="mi cam" href="/">' + IC.cam + '見守り画面に戻る<small>ベッドの画面</small></a>'
+     : camLink ? '<a class="mi cam" href="' + camLink + '">' + IC.cam + '見守りカメラ<small>家のWi-Fi</small></a>'
              : '<button class="mi cam off" data-act="nocam">' + IC.cam + '見守りカメラ<small>家のWi-Fiで見られます</small></button>') + '</div>', 'menu');
 }
 function openDiaper() {
@@ -877,6 +890,19 @@ $('tundo').onclick = async () => {
   } catch (err) { toast(err.message); }
 };
 function tick() { const d = new Date(); $('clock').textContent = d.getHours() + ':' + two(d.getMinutes()); }
+// ベッドの画面から来たとき：アラートが起きたら、すぐ見守り画面に戻る。3分さわらなければ戻る
+if (FROM_BED) {
+  $('bedback').hidden = false;
+  let lastTouch = Date.now();
+  ['pointerdown', 'keydown', 'scroll'].forEach((ev) => addEventListener(ev, () => { lastTouch = Date.now(); }, { passive: true }));
+  setInterval(async () => {
+    if (Date.now() - lastTouch > 180000 && !$('sheet').classList.contains('show')) { location.href = '/'; return; }
+    try {
+      const st = (await (await fetch('/api/state', { cache: 'no-store' })).json()).status || {};
+      if (st.phase === 'ALERT' && !st.acked) location.href = '/';
+    } catch (e) { /* 通信できないときは何もしない */ }
+  }, 2000);
+}
 tick(); setInterval(tick, 10000);
 refresh(); setInterval(refresh, 30000);
 initPush();

@@ -140,7 +140,12 @@
     display: flex; align-items: center; justify-content: center; gap: 14px; box-shadow: 0 6px 0 #E3B92A; }
   .ack svg { width: 42px; height: 42px; }
   .ack.done { background: #fff; color: var(--ink); font-size: 26px; box-shadow: var(--shadow); }
-  .anote { flex: none; font-size: 18px; font-weight: 700; line-height: 1.5; color: var(--warn); text-align: center; }
+  .arow { flex: none; display: flex; align-items: center; gap: 14px; }
+  .anote { flex: 1; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--warn); }
+  .astop { flex: none; height: 64px; padding: 0 22px; border-radius: 999px; border: 2px solid rgba(229,84,75,.35); background: #fff; color: var(--warn);
+    font-size: 18px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+  .astop small { font-size: 13px; font-weight: 700; opacity: .8; }
+  body.acked .video { box-shadow: 0 0 0 6px var(--sum), var(--shadow); }
 
   /* 夜の画面・画面オフ */
   #night { position: fixed; inset: 0; z-index: 30; background: #0A0D12; color: #9AA4B2; display: none;
@@ -234,7 +239,7 @@
     <div class="hright">
       <span class="hstat" id="hstat"></span>
       <span class="hdate num" id="hdate"></span>
-      <a class="ibtn" href="/dash" aria-label="育児の記録（ダッシュボード）">
+      <a class="ibtn" href="/dash?from=bed" aria-label="育児の記録（ダッシュボード）">
         <svg viewBox="0 0 24 24" fill="none" stroke="#C2525A" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
       </a>
       <button class="ibtn" id="openSettings" aria-label="設定">
@@ -493,6 +498,7 @@ function buttons(st) {
 function headerStatus(st) {
   let cls = '', icon = ICON.check, t, sub = '';
   if (!online) { cls = 'gray'; icon = ICON.dot; t = '通信できません'; }
+  else if (st.phase === 'ALERT') { cls = 'look'; icon = ICON.look; t = '様子見中'; sub = '顔が見えたら見守りに戻ります'; }
   else if (st.phase === 'WATCHING' && st.face_visible) { t = '見守り中'; sub = '顔OK・' + dur(st.armed_sec); }
   else if (st.phase === 'WATCHING') { cls = 'look'; icon = ICON.look; t = '顔を探しています'; sub = 'あと' + Math.max(0, Math.ceil(st.absent_limit - st.absent_sec)) + '秒で通知'; }
   else if (st.phase === 'WAITING') { cls = 'wait'; icon = ICON.look; t = '顔を確認中'; sub = Math.floor(st.confirm_progress) + ' / ' + st.confirm_sec + '秒'; }
@@ -514,8 +520,10 @@ function renderBaby() {
 let topBuilt = false;
 function renderSide() {
   const st = (S && S.status) || {};
-  const alert = online && st.phase === 'ALERT';
+  // 「様子を見ました」を押したあとは、メイン画面に戻す（顔が見えたら自動で見守りに戻る）
+  const alert = online && st.phase === 'ALERT' && !st.acked;
   document.body.classList.toggle('alert', alert);
+  document.body.classList.toggle('acked', online && st.phase === 'ALERT' && !!st.acked);
   headerStatus(st);
   if (S) renderBaby();
   let html, key;
@@ -523,14 +531,14 @@ function renderSide() {
     key = 'offline';
     html = '<div class="offline">' + ICON.warn + '<b>通信できません</b><span>見守りカメラのプログラムに<br>つながりません。自動で再接続します。</span></div>';
   } else if (alert) {
-    key = 'alert' + st.acked + Math.floor(st.absent_sec || 0);
+    key = 'alert' + Math.floor(st.absent_sec || 0);
     const n = S.notify, sent = (n.discord || n.mail || n.push) ? 'スマホに通知しました' : '通知先が未設定です';
     html = '<div class="acard"><div class="big">顔が<br>見えません</div>' +
       '<div class="sec"><b>' + Math.floor(st.absent_sec || 0) + '</b><span>秒</span></div>' +
       '<div class="sent">' + ICON.bell + sent + '</div></div>' +
-      (st.acked
-        ? '<div class="ack done">再通知を止めています</div><div class="anote">顔が見えると、自動で見守りに戻ります</div>'
-        : '<button class="ack" data-act="ack">' + ICON.eye + '様子を見ました</button><div class="anote">押すと再通知を止めて、顔が見えるまで待ちます</div>');
+      '<button class="ack" data-act="ack">' + ICON.eye + '様子を見ました</button>' +
+      '<div class="arow"><span class="anote">押すと再通知を止めて<br>メイン画面に戻ります</span>' +
+      '<button class="astop" data-act="disarm">見守りを止める<small>抱っこ中など</small></button></div>';
   } else {
     const room = roomBox(), milk = milkCard(), btn = buttons(st);
     key = 'n' + room + milk + btn;

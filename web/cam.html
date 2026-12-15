@@ -211,14 +211,18 @@ $('video').onerror = () => { if (camBase !== null) setTimeout(() => { $('video')
 /* ---------- 状態 ---------- */
 function render() {
   const st = S.status || {}, n = S.notify || {};
-  document.body.classList.toggle('alert', st.phase === 'ALERT');
-  document.documentElement.classList.toggle('alert', st.phase === 'ALERT');
+  const alarm = st.phase === 'ALERT' && !st.acked;   // 「様子を見ました」のあとは赤い画面をやめる
+  document.body.classList.toggle('alert', alarm);
+  document.documentElement.classList.toggle('alert', alarm);
   $('head').textContent = HEAD[(S.settings || {}).head] || '';
   let cls, ic, title, sub = '', extra = '';
-  if (st.phase === 'ALERT') {
+  if (st.phase === 'ALERT' && st.acked) {
+    cls = 'lost'; ic = IC.search; title = '様子見中';
+    sub = '再通知を止めています。顔が見えると自動で見守りに戻ります';
+  } else if (st.phase === 'ALERT') {
     cls = 'alert'; ic = IC.warn; title = '顔が見えません';
     extra = '<div class="sec">' + Math.floor(st.absent_sec || 0) + '<small>秒</small></div>';
-    sub = (n.discord || n.mail) ? 'スマホに通知しました' : '通知先が未設定です';
+    sub = (n.discord || n.mail || n.push) ? 'スマホに通知しました' : '通知先が未設定です';
   } else if (st.phase === 'WATCHING' && st.face_visible) {
     cls = 'ok'; ic = IC.ok; title = '見守り中'; sub = '顔が見えています・見守り ' + dur(st.armed_sec);
   } else if (st.phase === 'WATCHING') {
@@ -238,10 +242,13 @@ function render() {
     key = k;
     $('status').innerHTML = '<div class="status ' + cls + '"><div class="ic">' + ic + '</div><div class="tx"><b>' + title + '</b><span>' + sub + '</span></div>' + extra + '</div>';
   }
-  $('ackArea').innerHTML = st.phase === 'ALERT'
-    ? (st.acked ? '<div class="acknote">再通知を止めています。顔が見えると、自動で見守りに戻ります</div>'
-                : '<button class="ack" id="ack">' + IC.eye + '様子を見ました</button><div class="acknote" style="margin-top:6px">押すと再通知を止めて、顔が見えるまで待ちます</div>')
-    : '';
+  const ak = alarm ? 'a' : '';
+  if ($('ackArea').dataset.k !== ak) {   // 毎秒作り直すと押せないことがあるので、変わったときだけ
+    $('ackArea').dataset.k = ak;
+    $('ackArea').innerHTML = alarm
+      ? '<button class="ack" id="ack">' + IC.eye + '様子を見ました</button><div class="acknote" style="margin-top:6px">押すと再通知を止めて、ふだんの画面に戻ります</div>'
+      : '';
+  }
   const paused = st.phase === 'PAUSED' || st.phase === 'NO_CAMERA';
   $('arm').className = 'btn' + (paused ? ' primary' : '');
   $('arm').innerHTML = paused ? IC.play + '見守り開始' : IC.pause + '一時停止';
