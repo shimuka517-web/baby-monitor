@@ -28,7 +28,7 @@
   button, a { font-family: inherit; touch-action: manipulation; cursor: pointer; color: inherit; }
   button:active, a:active { transform: scale(0.97); }
   svg { flex: none; }
-  .page { height: 100%; display: flex; flex-direction: column; }
+  .page { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
   .num { font-variant-numeric: tabular-nums; }
 
   /* 上の帯 */
@@ -54,6 +54,7 @@
   .ibtn { width: 60px; height: 60px; border-radius: 20px; border: 0; background: var(--card); box-shadow: var(--shadow);
     display: flex; align-items: center; justify-content: center; }
   .ibtn svg { width: 30px; height: 30px; }
+  .ibtn[hidden] { display: none; }
 
   /* 本体 */
   main { flex: 1; min-height: 0; padding: 0 28px 26px; display: flex; gap: 22px; }
@@ -99,7 +100,7 @@
   .feeding .go { background: var(--sum-ink); }
   .pulse { display: inline-block; width: 12px; height: 12px; border-radius: 6px; background: currentColor; animation: pulse 1.4s infinite; }
   @keyframes pulse { 50% { opacity: .2; } }
-  .mmid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; position: relative; z-index: 1; }
+  .mmid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; justify-content: safe center; overflow: hidden; position: relative; z-index: 1; }
   .mlabel { font-size: 22px; font-weight: 700; }
   .mbig { font-size: 40px; font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; margin-top: 2px; }
   .mbig b { font-size: 104px; font-weight: 900; letter-spacing: -2px; }
@@ -209,6 +210,30 @@
   #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 50; padding: 14px 24px; border-radius: 14px;
     background: var(--ink); color: #fff; font-size: 22px; font-weight: 700; display: none; }
 
+  /* 高さが足りない画面（タブレットのブラウザなど）：全体を少しずつ小さく */
+  @media (max-height: 770px) and (min-width: 901px) {
+    header { height: 70px; } .face { width: 46px; height: 46px; } .hname b { font-size: 22px; } .hname span { font-size: 14px; }
+    .hdate { font-size: 28px; } .hdate small { font-size: 20px; } .ibtn { width: 52px; height: 52px; border-radius: 17px; } .ibtn svg { width: 26px; height: 26px; }
+    .hstat { height: 36px; font-size: 15px; } .hstat small { font-size: 13px; }
+    main { padding-bottom: 16px; gap: 18px; } .side { gap: 12px; }
+    .top2 { grid-template-rows: 172px; gap: 12px; } .box { padding: 10px 14px; }
+    .room .lab { font-size: 16px; } .room .t { font-size: 24px; } .room .t b { font-size: 54px; } .room .h { font-size: 18px; } .room .h b { font-size: 28px; }
+    .room .ok { font-size: 13px; } .clockc svg { width: 158px; height: 158px; }
+    .milk { padding: 10px 18px 10px; } .mtop { font-size: 20px; } .bub { width: 40px; height: 40px; } .bub svg { width: 24px; height: 24px; }
+    .go { height: 36px; font-size: 15px; padding: 0 14px; }
+    .mlabel { font-size: 18px; } .mbig { font-size: 30px; } .mbig b { font-size: 78px; } .msub { font-size: 16px; } .mfoot { font-size: 17px; padding-top: 8px; } .mfoot small { font-size: 14px; }
+    .btn { height: 62px; font-size: 17px; } .btn .bub { width: 40px; height: 40px; }
+    .acard { padding: 18px 22px; } .acard .big { font-size: 36px; } .acard .sec b { font-size: 96px; } .acard .sec span { font-size: 28px; } .ack { height: 92px; font-size: 28px; }
+    .astop { height: 56px; font-size: 16px; } .anote { font-size: 15px; }
+  }
+  @media (max-height: 660px) and (min-width: 901px) {
+    header { height: 60px; } .hdate { font-size: 24px; } .ibtn { width: 46px; height: 46px; }
+    .top2 { grid-template-rows: 140px; } .room .t b { font-size: 44px; } .room .h b { font-size: 24px; } .room .ok { display: none; }
+    .clockc svg { width: 128px; height: 128px; }
+    .mbig b { font-size: 64px; } .mbig { font-size: 26px; } .msub { display: none; }
+    .btn { height: 54px; } .acard .sec b { font-size: 72px; } .ack { height: 76px; font-size: 24px; }
+  }
+
   /* スマホ・小さい画面 */
   @media (max-width: 900px) {
     html, body { overflow: auto; }
@@ -242,6 +267,9 @@
       <a class="ibtn" href="/dash?from=bed" aria-label="育児の記録（ダッシュボード）">
         <svg viewBox="0 0 24 24" fill="none" stroke="#C2525A" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
       </a>
+      <button class="ibtn" id="fullBtn" aria-label="全画面" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#9A8A82" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
       <button class="ibtn" id="openSettings" aria-label="設定">
         <svg viewBox="0 0 24 24" fill="none" stroke="#9A8A82" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
@@ -681,6 +709,20 @@ function tick() {
 $('video').onerror = () => setTimeout(() => { $('video').src = '/stream.mjpg?t=' + Date.now(); }, 3000);
 tick(); setInterval(tick, 1000);
 poll(); setInterval(poll, 1000);
+
+/* ---------- 全画面（タブレットのブラウザ用。ベッドの画面は最初から全画面） ---------- */
+(function () {
+  const de = document.documentElement;
+  const req = de.requestFullscreen || de.webkitRequestFullscreen;
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (!req || ['localhost', '127.0.0.1'].includes(location.hostname)) return;
+  const b = $('fullBtn');
+  b.hidden = false;
+  const enter = () => { try { const r = req.call(de); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
+  b.onclick = () => { if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else enter(); };
+  // 最初に画面をさわったときに、自動で全画面にする
+  addEventListener('pointerup', function first() { removeEventListener('pointerup', first); if (!isFull()) enter(); });
+})();
 </script>
 </body>
 </html>
