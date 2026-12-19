@@ -949,7 +949,8 @@ def room_info():
 
 
 STATIC = {"/manifest.json": "application/manifest+json", "/icon-180.png": "image/png",
-          "/icon-512.png": "image/png", "/icon-32.png": "image/png"}
+          "/icon-512.png": "image/png", "/icon-32.png": "image/png",
+          "/keepawake.js": "text/javascript; charset=utf-8", "/keepawake.mp4": "video/mp4", "/keepawake.webm": "video/webm"}
 
 
 class StreamingServer(ThreadingMixIn, server.HTTPServer):
